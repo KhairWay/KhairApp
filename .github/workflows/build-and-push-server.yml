@@ -1,4 +1,4 @@
-name: Build server image
+name: Build & Push server image
 
 on:
   push:
