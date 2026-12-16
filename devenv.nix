@@ -14,6 +14,7 @@
   packages = [
     pkgs.git
     pkgs.flutter
+    pkgs.podman
   ];
 
   # https://devenv.sh/languages/
@@ -24,10 +25,34 @@
   };
 
   # https://devenv.sh/processes/
-  # processes.dev.exec = "${lib.getExe pkgs.watchexec} -n -- ls -la";
+  processes = {
+    server-container = {
+      exec = ''
+        set -euo pipefail
+        podman build -t khairapp-server ./server
+        podman rm -f khairapp-server 2>/dev/null || true
+        podman run --rm --name khairapp-server \
+          -e MONGODB_URI="mongodb://127.0.0.1:27017/khairapp" \
+          --network=host \
+          -p 3000:3000 \
+          khairapp-server
+      '';
+      watch = {
+        paths = [
+          ./server/src
+          ./server/Dockerfile
+          ./server/package.json
+          ./server/package-lock.json
+        ];
+      };
+    };
+  };
 
   # https://devenv.sh/services/
-  # services.postgres.enable = true;
+  # Setup mongoDB server on port 27017, persists data in .devenv
+  services.mongodb = {
+    enable = true;
+  };
 
   # https://devenv.sh/scripts/
   # scripts.hello.exec = ''
