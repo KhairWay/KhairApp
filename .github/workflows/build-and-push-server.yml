@@ -5,11 +5,11 @@ on:
     branches: [main]
     paths:
       - "server/**"
-      - ".github/workflows/build-server.yml"
+      - ".github/workflows/build-and-push-server.yml"
   pull_request:
     paths:
       - "server/**"
-      - ".github/workflows/build-server.yml"
+      - ".github/workflows/build-and-push-server.yml"
 
 permissions:
   contents: read
