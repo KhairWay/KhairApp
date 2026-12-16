@@ -1,0 +1,68 @@
+name: Build server image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/build-server.yml"
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/build-server.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Set image tag
+        id: meta
+        run: |
+          IMAGE_LOWER="ghcr.io/${{ github.repository_owner }}/khairapp-server"
+          IMAGE_LOWER="${IMAGE_LOWER,,}"
+          echo "image=${IMAGE_LOWER}:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push container image
+        working-directory: .
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            docker build -t "${{ steps.meta.outputs.image }}" ./server
+            docker push "${{ steps.meta.outputs.image }}"
+          else
+            docker build -t khairapp-server ./server
+          fi
